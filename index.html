@@ -1,0 +1,4359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RecruitPro - Candidate Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            /* Dark Modern Theme Color Palette */
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-purple: #8b5cf6;
+            --border-color: #334155;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.4);
+            --transition: all 0.3s ease;
+            --sidebar-width: 260px;
+            --sidebar-collapsed-width: 70px;
+            --header-height: 70px;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        /* Header Styles */
+        header {
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+            color: var(--text-primary);
+            padding: 1rem 0;
+            box-shadow: var(--shadow-md);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-height);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+        }
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding-left: calc(var(--sidebar-width) + 20px);
+            transition: var(--transition);
+        }
+        .header-container.collapsed {
+            padding-left: calc(var(--sidebar-collapsed-width) + 20px);
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .logo i {
+            font-size: 2rem;
+            color: var(--accent-blue);
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .import-export-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-primary);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            backdrop-filter: blur(10px);
+        }
+        .import-export-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        #import-file {
+            display: none;
+        }
+        /* Sidebar Navigation */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            box-shadow: var(--shadow-lg);
+            z-index: 200;
+            transition: var(--transition);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+        .sidebar-header {
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+        .sidebar-logo i {
+            font-size: 1.8rem;
+            color: var(--accent-blue);
+        }
+        .sidebar-toggle {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 4px;
+            transition: var(--transition);
+        }
+        .sidebar-toggle:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+        .nav-container {
+            padding: 1rem 0;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.9rem 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-secondary);
+            position: relative;
+            overflow: hidden;
+        }
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+        .nav-item.active {
+            color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.1);
+        }
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            background: var(--accent-blue);
+        }
+        .nav-item i {
+            font-size: 1.2rem;
+            margin-right: 1rem;
+            width: 20px;
+            text-align: center;
+        }
+        .nav-text {
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 0.9rem 0;
+        }
+        .sidebar.collapsed .nav-item i {
+            margin-right: 0;
+        }
+        .sidebar.collapsed .sidebar-logo span {
+            display: none;
+        }
+        /* Main Content */
+        main {
+            padding: calc(var(--header-height) + 4rem) 0 2rem;
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            transition: var(--transition);
+        }
+        main.collapsed {
+            margin-left: var(--sidebar-collapsed-width);
+        }
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+            padding-top: 1rem;
+        }
+        .section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Dashboard Styles */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-blue);
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: var(--accent-blue);
+        }
+        .stat-card.success::before {
+            background: var(--accent-green);
+        }
+        .stat-card.warning::before {
+            background: var(--accent-orange);
+        }
+        .stat-card.danger::before {
+            background: var(--accent-red);
+        }
+        .stat-card.accent::before {
+            background: var(--accent-purple);
+        }
+        .stat-card.info::before {
+            background: var(--accent-blue);
+        }
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .stat-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--white);
+            font-size: 1.4rem;
+        }
+        .stat-icon.primary {
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+        }
+        .stat-icon.success {
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+        }
+        .stat-icon.warning {
+            background: linear-gradient(135deg, var(--accent-orange), #d97706);
+        }
+        .stat-icon.danger {
+            background: linear-gradient(135deg, var(--accent-red), #dc2626);
+        }
+        .stat-icon.accent {
+            background: linear-gradient(135deg, var(--accent-purple), #7c3aed);
+        }
+        .stat-icon.info {
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+        }
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            height: 320px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .chart-card:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-blue);
+        }
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+        .chart-container {
+            position: relative;
+            height: calc(100% - 40px);
+        }
+        /* Form Styles */
+        .form-container {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .form-container:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-blue);
+        }
+        .form-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: var(--transition);
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        select.form-control {
+            cursor: pointer;
+        }
+        textarea.form-control {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: var(--transition);
+        }
+        .btn:hover::before {
+            left: 100%;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            color: var(--white);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+            color: var(--white);
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, var(--accent-orange), #d97706);
+            color: var(--white);
+        }
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent-red), #dc2626);
+            color: var(--white);
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+        }
+        .btn-info {
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            color: var(--white);
+        }
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+        /* Table Styles */
+        .table-container {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .table-container:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-blue);
+        }
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .table-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .search-container {
+            position: relative;
+            width: 300px;
+        }
+        .search-input {
+            width: 100%;
+            padding: 0.5rem 2.5rem 0.5rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: var(--transition);
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        .search-icon {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        th {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+        }
+        tr {
+            transition: var(--transition);
+        }
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .status-internal-submitted {
+            background-color: rgba(59, 130, 246, 0.2);
+            color: var(--accent-blue);
+        }
+        .status-submitted-to-client {
+            background-color: rgba(245, 158, 11, 0.2);
+            color: var(--accent-orange);
+        }
+        .status-interview-1 {
+            background-color: rgba(139, 92, 246, 0.2);
+            color: var(--accent-purple);
+        }
+        .status-interview-2 {
+            background-color: rgba(59, 130, 246, 0.2);
+            color: var(--accent-blue);
+        }
+        .status-interview-3 {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--accent-green);
+        }
+        .status-offer {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--accent-green);
+        }
+        .status-hired {
+            background-color: rgba(16, 185, 129, 0.3);
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+        .status-rejected {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+        }
+        .status-hold {
+            background-color: rgba(148, 163, 184, 0.2);
+            color: var(--text-muted);
+        }
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+        /* Kanban Board Styles */
+        .kanban-container {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+        .kanban-column {
+            flex: 1;
+            min-width: 200px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .kanban-column:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-blue);
+        }
+        .kanban-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .kanban-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        .kanban-count {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .kanban-column.internal-submitted .kanban-title {
+            color: var(--accent-blue);
+        }
+        .kanban-column.submitted-to-client .kanban-title {
+            color: var(--accent-orange);
+        }
+        .kanban-column.interview-1 .kanban-title {
+            color: var(--accent-purple);
+        }
+        .kanban-column.interview-2 .kanban-title {
+            color: var(--accent-blue);
+        }
+        .kanban-column.interview-3 .kanban-title {
+            color: var(--accent-green);
+        }
+        .kanban-column.offer .kanban-title {
+            color: var(--accent-green);
+        }
+        .kanban-column.hired .kanban-title {
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+        .kanban-column.rejected .kanban-title {
+            color: var(--accent-red);
+        }
+        .kanban-column.hold .kanban-title {
+            color: var(--text-muted);
+        }
+        .kanban-card {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+        .kanban-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--accent-blue);
+        }
+        .candidate-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+        .candidate-position {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        .candidate-recruiter {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        /* Candidate Pipeline Styles */
+        .pipeline-container {
+            margin-top: 1.5rem;
+        }
+        .pipeline-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .pipeline-stat-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+            text-align: center;
+        }
+        .pipeline-stat-card:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-blue);
+            transform: translateY(-3px);
+        }
+        .pipeline-stat-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        .pipeline-stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+        .pipeline-columns {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+        .pipeline-column {
+            flex: 1;
+            min-width: 280px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .pipeline-column:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-blue);
+        }
+        .pipeline-column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .pipeline-column-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+        .pipeline-column-count {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .pipeline-column.internal-submitted .pipeline-column-title {
+            color: var(--accent-blue);
+        }
+        .pipeline-column.submitted-to-client .pipeline-column-title {
+            color: var(--accent-orange);
+        }
+        .pipeline-column.interview-1 .pipeline-column-title {
+            color: var(--accent-purple);
+        }
+        .pipeline-column.interview-2 .pipeline-column-title {
+            color: var(--accent-blue);
+        }
+        .pipeline-column.interview-3 .pipeline-column-title {
+            color: var(--accent-green);
+        }
+        .pipeline-column.offer .pipeline-column-title {
+            color: var(--accent-green);
+        }
+        .pipeline-column.hired .pipeline-column-title {
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+        .pipeline-column.rejected .pipeline-column-title {
+            color: var(--accent-red);
+        }
+        .pipeline-column.hold .pipeline-column-title {
+            color: var(--text-muted);
+        }
+        .pipeline-candidate-card {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .pipeline-candidate-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--accent-blue);
+        }
+        .pipeline-candidate-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+        }
+        .pipeline-candidate-info {
+            flex: 1;
+        }
+        .pipeline-candidate-name {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+        .pipeline-candidate-position {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        .pipeline-candidate-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        .pipeline-candidate-recruiter {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .pipeline-candidate-date {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .pipeline-candidate-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        .pipeline-candidate-actions .btn {
+            font-size: 0.8rem;
+            padding: 0.4rem 0.8rem;
+            justify-content: center;
+        }
+        .pipeline-candidate-notes {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px dashed var(--border-color);
+            max-height: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        /* Calendar Styles */
+        .calendar-container {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .calendar-container:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-blue);
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .calendar-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .calendar-nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background-color: var(--border-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .calendar-day-header {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            padding: 0.5rem;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+        .calendar-day {
+            background-color: var(--bg-secondary);
+            min-height: 100px;
+            padding: 0.5rem;
+            position: relative;
+            transition: var(--transition);
+        }
+        .calendar-day:hover {
+            background-color: var(--bg-tertiary);
+        }
+        .calendar-day.other-month {
+            background-color: var(--bg-primary);
+            color: var(--text-muted);
+        }
+        .calendar-day.today {
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+        .calendar-day-number {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: var(--text-primary);
+        }
+        .calendar-event {
+            background-color: var(--accent-blue);
+            color: var(--white);
+            border-radius: 4px;
+            padding: 2px 5px;
+            margin-bottom: 2px;
+            font-size: 0.75rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .calendar-event:hover {
+            transform: scale(1.05);
+        }
+        .calendar-event.phone {
+            background-color: var(--accent-orange);
+        }
+        .calendar-event.in-person {
+            background-color: var(--accent-purple);
+        }
+        .calendar-event.final {
+            background-color: var(--accent-green);
+        }
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            animation: modalFadeIn 0.3s ease-in-out;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+        }
+        /* Toast Notification */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 2000;
+        }
+        .toast {
+            background: var(--bg-card);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            min-width: 300px;
+            animation: slideIn 0.3s ease-in-out;
+            border: 1px solid var(--border-color);
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        .toast-icon {
+            font-size: 1.5rem;
+        }
+        .toast.success .toast-icon {
+            color: var(--accent-green);
+        }
+        .toast.error .toast-icon {
+            color: var(--accent-red);
+        }
+        .toast.warning .toast-icon {
+            color: var(--accent-orange);
+        }
+        .toast.info .toast-icon {
+            color: var(--accent-blue);
+        }
+        .toast-message {
+            flex: 1;
+        }
+        .toast-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: var(--text-primary);
+        }
+        .toast-description {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            .header-container {
+                padding-left: 20px;
+            }
+            main {
+                margin-left: 0;
+            }
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            .search-container {
+                width: 100%;
+                margin-top: 1rem;
+            }
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .kanban-container {
+                flex-direction: column;
+            }
+            .pipeline-columns {
+                flex-direction: column;
+            }
+            .modal-content {
+                width: 95%;
+            }
+        }
+        /* Loading Spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--white);
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+        }
+        .empty-state-title {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        .empty-state-description {
+            margin-bottom: 1.5rem;
+        }
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <i class="fas fa-briefcase"></i>
+                <span>RecruitPro</span>
+            </div>
+            <button class="sidebar-toggle" id="sidebar-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <div class="nav-container">
+            <div class="nav-item active" data-section="dashboard">
+                <i class="fas fa-chart-line"></i>
+                <span class="nav-text">Dashboard</span>
+            </div>
+            <div class="nav-item" data-section="candidates">
+                <i class="fas fa-users"></i>
+                <span class="nav-text">Candidates</span>
+            </div>
+            <div class="nav-item" data-section="positions">
+                <i class="fas fa-briefcase"></i>
+                <span class="nav-text">Positions</span>
+            </div>
+            <div class="nav-item" data-section="interviews">
+                <i class="fas fa-calendar-alt"></i>
+                <span class="nav-text">Interviews</span>
+            </div>
+            <div class="nav-item" data-section="candidate-pipeline">
+                <i class="fas fa-stream"></i>
+                <span class="nav-text">Candidate Pipeline</span>
+            </div>
+            <div class="nav-item" data-section="recruiters">
+                <i class="fas fa-user-tie"></i>
+                <span class="nav-text">Recruiters</span>
+            </div>
+            <div class="nav-item" data-section="closed-positions">
+                <i class="fas fa-archive"></i>
+                <span class="nav-text">Closed Positions</span>
+            </div>
+        </div>
+    </div>
+    <!-- Header -->
+    <header>
+        <div class="container header-container" id="header-container">
+            <div class="logo">
+                <i class="fas fa-briefcase"></i>
+                <span>RecruitPro</span>
+            </div>
+            <div class="header-actions">
+                <span id="current-date"></span>
+                <button class="import-export-btn" id="export-btn">
+                    <i class="fas fa-download"></i> Export Data
+                </button>
+                <button class="import-export-btn" id="export-closed-btn">
+                    <i class="fas fa-download"></i> Export Closed Positions
+                </button>
+                <button class="import-export-btn" id="import-btn">
+                    <i class="fas fa-upload"></i> Import Data
+                </button>
+                <input type="file" id="import-file" accept=".json">
+            </div>
+        </div>
+    </header>
+    <!-- Main Content -->
+    <main class="container" id="main-content">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section active">
+            <h1 class="section-title">Dashboard</h1>
+            
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Total Candidates</div>
+                        <div class="stat-icon primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="total-candidates">0</div>
+                </div>
+                
+                <div class="stat-card success">
+                    <div class="stat-header">
+                        <div class="stat-title">Hired Candidates</div>
+                        <div class="stat-icon success">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="hired-candidates">0</div>
+                </div>
+                
+                <div class="stat-card warning">
+                    <div class="stat-header">
+                        <div class="stat-title">Active Positions</div>
+                        <div class="stat-icon warning">
+                            <i class="fas fa-briefcase"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="active-positions">0</div>
+                </div>
+                
+                <div class="stat-card accent">
+                    <div class="stat-header">
+                        <div class="stat-title">Interviews Scheduled</div>
+                        <div class="stat-icon accent">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="scheduled-interviews">0</div>
+                </div>
+            </div>
+            
+            <div class="charts-container">
+                <div class="chart-card">
+                    <div class="chart-title">Candidate Pipeline</div>
+                    <div class="chart-container">
+                        <canvas id="pipeline-chart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-title">Recruiter Performance</div>
+                    <div class="chart-container">
+                        <canvas id="recruiter-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <div class="table-header">
+                    <div class="table-title">Recent Candidates</div>
+                    <div class="search-container">
+                        <input type="text" class="search-input" id="dashboard-search" placeholder="Search candidates...">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                </div>
+                <table id="recent-candidates-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Position</th>
+                            <th>Recruiter</th>
+                            <th>Stage</th>
+                            <th>Last Updated</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be dynamically generated -->
+                    </tbody>
+                </table>
+                <div class="empty-state" id="recent-candidates-empty" style="display: none;">
+                    <i class="fas fa-user-slash"></i>
+                    <div class="empty-state-title">No candidates found</div>
+                    <div class="empty-state-description">Add your first candidate to get started</div>
+                    <button class="btn btn-primary" id="add-first-candidate">
+                        <i class="fas fa-plus"></i> Add Candidate
+                    </button>
+                </div>
+            </div>
+        </section>
+        <!-- Candidates Section -->
+        <section id="candidates" class="section">
+            <h1 class="section-title">Candidates</h1>
+            
+            <div class="form-container">
+                <div class="form-title">Add New Candidate</div>
+                <form id="candidate-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="candidate-name">Full Name</label>
+                            <input type="text" class="form-control" id="candidate-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="candidate-email">Email</label>
+                            <input type="email" class="form-control" id="candidate-email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="candidate-phone">Phone</label>
+                            <input type="tel" class="form-control" id="candidate-phone">
+                        </div>
+                        <div class="form-group">
+                            <label for="candidate-position">Position Applied For</label>
+                            <select class="form-control" id="candidate-position" required>
+                                <option value="">Select a position</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="candidate-recruiter">Assigned Recruiter</label>
+                            <select class="form-control" id="candidate-recruiter" required>
+                                <option value="">Select a recruiter</option>
+                                <option value="Jason">Jason</option>
+                                <option value="Cadyn">Cadyn</option>
+                                <option value="Sapna">Sapna</option>
+                                <option value="Manju">Manju</option>
+                                <option value="Anju">Anju</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="candidate-stage">Current Stage</label>
+                            <select class="form-control" id="candidate-stage" required>
+                                <option value="internal-submitted">Internal Submitted</option>
+                                <option value="submitted-to-client">Submitted to Client</option>
+                                <option value="interview-1">Interview 1</option>
+                                <option value="interview-2">Interview 2</option>
+                                <option value="interview-3">Interview 3</option>
+                                <option value="offer">Offer</option>
+                                <option value="hired">Hired</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="hold">Hold</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="candidate-notes">Notes</label>
+                        <textarea class="form-control" id="candidate-notes"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Candidate
+                    </button>
+                </form>
+            </div>
+            
+            <div class="table-container">
+                <div class="table-header">
+                    <div class="table-title">All Candidates</div>
+                    <div class="search-container">
+                        <input type="text" class="search-input" id="candidates-search" placeholder="Search candidates...">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                </div>
+                <div class="filter-container" style="margin-bottom: 1rem;">
+                    <select class="form-control" id="candidates-filter" style="width: auto; display: inline-block;">
+                        <option value="">All Stages</option>
+                        <option value="internal-submitted">Internal Submitted</option>
+                        <option value="submitted-to-client">Submitted to Client</option>
+                        <option value="interview-1">Interview 1</option>
+                        <option value="interview-2">Interview 2</option>
+                        <option value="interview-3">Interview 3</option>
+                        <option value="offer">Offer</option>
+                        <option value="hired">Hired</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="hold">Hold</option>
+                    </select>
+                    <select class="form-control" id="candidates-filter-recruiter" style="width: auto; display: inline-block; margin-left: 1rem;">
+                        <option value="">All Recruiters</option>
+                        <option value="Jason">Jason</option>
+                        <option value="Cadyn">Cadyn</option>
+                        <option value="Sapna">Sapna</option>
+                        <option value="Manju">Manju</option>
+                        <option value="Anju">Anju</option>
+                    </select>
+                </div>
+                <table id="candidates-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Position</th>
+                            <th>Recruiter</th>
+                            <th>Stage</th>
+                            <th>Last Updated</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be dynamically generated -->
+                    </tbody>
+                </table>
+                <div class="empty-state" id="candidates-empty" style="display: none;">
+                    <i class="fas fa-user-slash"></i>
+                    <div class="empty-state-title">No candidates found</div>
+                    <div class="empty-state-description">Add your first candidate to get started</div>
+                </div>
+            </div>
+            
+            <div class="kanban-container" id="kanban-board" style="margin-top: 2rem;">
+                <div class="kanban-column internal-submitted">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Internal Submitted</div>
+                        <div class="kanban-count" id="internal-submitted-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="internal-submitted-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="kanban-column submitted-to-client">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Submitted to Client</div>
+                        <div class="kanban-count" id="submitted-to-client-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="submitted-to-client-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="kanban-column interview-1">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Interview 1</div>
+                        <div class="kanban-count" id="interview-1-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="interview-1-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="kanban-column interview-2">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Interview 2</div>
+                        <div class="kanban-count" id="interview-2-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="interview-2-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="kanban-column interview-3">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Interview 3</div>
+                        <div class="kanban-count" id="interview-3-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="interview-3-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="kanban-column offer">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Offer</div>
+                        <div class="kanban-count" id="offer-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="offer-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="kanban-column hired">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Hired</div>
+                        <div class="kanban-count" id="hired-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="hired-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="kanban-column rejected">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Rejected</div>
+                        <div class="kanban-count" id="rejected-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="rejected-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="kanban-column hold">
+                    <div class="kanban-header">
+                        <div class="kanban-title">Hold</div>
+                        <div class="kanban-count" id="hold-count">0</div>
+                    </div>
+                    <div class="kanban-list" id="hold-list">
+                        <!-- Kanban cards will be dynamically generated -->
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Positions Section -->
+        <section id="positions" class="section">
+            <h1 class="section-title">Positions</h1>
+            
+            <div class="form-container">
+                <div class="form-title">Add New Position</div>
+                <form id="position-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="position-title">Position Title</label>
+                            <input type="text" class="form-control" id="position-title" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="position-department">Department</label>
+                            <input type="text" class="form-control" id="position-department" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="position-location">Location</label>
+                            <input type="text" class="form-control" id="position-location" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="position-openings">Number of Openings</label>
+                            <input type="number" class="form-control" id="position-openings" min="1" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Position
+                    </button>
+                </form>
+            </div>
+            
+            <div class="table-container">
+                <div class="table-header">
+                    <div class="table-title">All Positions</div>
+                    <div class="search-container">
+                        <input type="text" class="search-input" id="positions-search" placeholder="Search positions...">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                </div>
+                <table id="positions-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Department</th>
+                            <th>Location</th>
+                            <th>Openings</th>
+                            <th>Candidates</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be dynamically generated -->
+                    </tbody>
+                </table>
+                <div class="empty-state" id="positions-empty" style="display: none;">
+                    <i class="fas fa-briefcase"></i>
+                    <div class="empty-state-title">No positions found</div>
+                    <div class="empty-state-description">Add your first position to get started</div>
+                </div>
+            </div>
+        </section>
+        <!-- Interviews Section -->
+        <section id="interviews" class="section">
+            <h1 class="section-title">Interviews</h1>
+            
+            <div class="form-container">
+                <div class="form-title">Schedule New Interview</div>
+                <form id="interview-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="interview-candidate">Candidate</label>
+                            <select class="form-control" id="interview-candidate" required>
+                                <option value="">Select a candidate</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="interview-position">Position</label>
+                            <select class="form-control" id="interview-position" required>
+                                <option value="">Select a position</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="interview-recruiter">Recruiter</label>
+                            <select class="form-control" id="interview-recruiter" required>
+                                <option value="">Select a recruiter</option>
+                                <option value="Jason">Jason</option>
+                                <option value="Cadyn">Cadyn</option>
+                                <option value="Sapna">Sapna</option>
+                                <option value="Manju">Manju</option>
+                                <option value="Anju">Anju</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="interview-type">Interview Type</label>
+                            <select class="form-control" id="interview-type" required>
+                                <option value="interview-1">Interview 1</option>
+                                <option value="interview-2">Interview 2</option>
+                                <option value="interview-3">Interview 3</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="interview-date">Date</label>
+                            <input type="date" class="form-control" id="interview-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="interview-time">Time</label>
+                            <input type="time" class="form-control" id="interview-time" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="interview-notes">Notes</label>
+                        <textarea class="form-control" id="interview-notes"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-calendar-plus"></i> Schedule Interview
+                    </button>
+                </form>
+            </div>
+            
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <div class="calendar-title" id="calendar-title">Interview Calendar</div>
+                    <div class="calendar-nav">
+                        <button class="btn btn-sm btn-primary" id="calendar-prev">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button class="btn btn-sm btn-primary" id="calendar-today">Today</button>
+                        <button class="btn btn-sm btn-primary" id="calendar-next">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- Calendar will be dynamically generated -->
+                </div>
+            </div>
+            
+            <div class="table-container" style="margin-top: 2rem;">
+                <div class="table-header">
+                    <div class="table-title">Upcoming Interviews</div>
+                    <div class="search-container">
+                        <input type="text" class="search-input" id="interviews-search" placeholder="Search interviews...">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                </div>
+                <table id="interviews-table">
+                    <thead>
+                        <tr>
+                            <th>Candidate</th>
+                            <th>Position</th>
+                            <th>Recruiter</th>
+                            <th>Type</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be dynamically generated -->
+                    </tbody>
+                </table>
+                <div class="empty-state" id="interviews-empty" style="display: none;">
+                    <i class="fas fa-calendar-times"></i>
+                    <div class="empty-state-title">No interviews scheduled</div>
+                    <div class="empty-state-description">Schedule your first interview to get started</div>
+                </div>
+            </div>
+        </section>
+        <!-- Candidate Pipeline Section -->
+        <section id="candidate-pipeline" class="section">
+            <h1 class="section-title">Candidate Pipeline</h1>
+            <p class="section-subtitle" style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                Overview of candidates in each stage of the recruitment process
+            </p>
+            
+            <div class="pipeline-stats">
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Total Candidates</div>
+                    <div class="pipeline-stat-value" id="pipeline-total-candidates">0</div>
+                </div>
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Internal Submitted</div>
+                    <div class="pipeline-stat-value" id="pipeline-internal-submitted">0</div>
+                </div>
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Submitted to Client</div>
+                    <div class="pipeline-stat-value" id="pipeline-submitted-to-client">0</div>
+                </div>
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Interview 1</div>
+                    <div class="pipeline-stat-value" id="pipeline-interview-1">0</div>
+                </div>
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Interview 2</div>
+                    <div class="pipeline-stat-value" id="pipeline-interview-2">0</div>
+                </div>
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Interview 3</div>
+                    <div class="pipeline-stat-value" id="pipeline-interview-3">0</div>
+                </div>
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Offer</div>
+                    <div class="pipeline-stat-value" id="pipeline-offer">0</div>
+                </div>
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Hired</div>
+                    <div class="pipeline-stat-value" id="pipeline-hired">0</div>
+                </div>
+                <div class="pipeline-stat-card">
+                    <div class="pipeline-stat-title">Rejected</div>
+                    <div class="pipeline-stat-value" id="pipeline-rejected">0</div>
+                </div>
+            </div>
+            
+            <div class="pipeline-container">
+                <div class="pipeline-columns" id="pipeline-columns">
+                    <div class="pipeline-column internal-submitted">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Internal Submitted</div>
+                            <div class="pipeline-column-count" id="pipeline-col-internal-submitted">0</div>
+                        </div>
+                        <div id="pipeline-internal-submitted-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="pipeline-column submitted-to-client">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Submitted to Client</div>
+                            <div class="pipeline-column-count" id="pipeline-col-submitted-to-client">0</div>
+                        </div>
+                        <div id="pipeline-submitted-to-client-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="pipeline-column interview-1">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Interview 1</div>
+                            <div class="pipeline-column-count" id="pipeline-col-interview-1">0</div>
+                        </div>
+                        <div id="pipeline-interview-1-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="pipeline-column interview-2">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Interview 2</div>
+                            <div class="pipeline-column-count" id="pipeline-col-interview-2">0</div>
+                        </div>
+                        <div id="pipeline-interview-2-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="pipeline-column interview-3">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Interview 3</div>
+                            <div class="pipeline-column-count" id="pipeline-col-interview-3">0</div>
+                        </div>
+                        <div id="pipeline-interview-3-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="pipeline-column offer">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Offer</div>
+                            <div class="pipeline-column-count" id="pipeline-col-offer">0</div>
+                        </div>
+                        <div id="pipeline-offer-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="pipeline-column hired">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Hired</div>
+                            <div class="pipeline-column-count" id="pipeline-col-hired">0</div>
+                        </div>
+                        <div id="pipeline-hired-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="pipeline-column rejected">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Rejected</div>
+                            <div class="pipeline-column-count" id="pipeline-col-rejected">0</div>
+                        </div>
+                        <div id="pipeline-rejected-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="pipeline-column hold">
+                        <div class="pipeline-column-header">
+                            <div class="pipeline-column-title">Hold</div>
+                            <div class="pipeline-column-count" id="pipeline-col-hold">0</div>
+                        </div>
+                        <div id="pipeline-hold-candidates">
+                            <!-- Candidate cards will be dynamically generated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Recruiters Section -->
+        <section id="recruiters" class="section">
+            <h1 class="section-title">Recruiters</h1>
+            
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Jason</div>
+                        <div class="stat-icon primary">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="jason-total">0</div>
+                    <div class="stat-description">Total Candidates</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Cadyn</div>
+                        <div class="stat-icon primary">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="cadyn-total">0</div>
+                    <div class="stat-description">Total Candidates</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Sapna</div>
+                        <div class="stat-icon primary">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="sapna-total">0</div>
+                    <div class="stat-description">Total Candidates</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Manju</div>
+                        <div class="stat-icon primary">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="manju-total">0</div>
+                    <div class="stat-description">Total Candidates</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Anju</div>
+                        <div class="stat-icon primary">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="anju-total">0</div>
+                    <div class="stat-description">Total Candidates</div>
+                </div>
+            </div>
+            
+            <div class="charts-container">
+                <div class="chart-card">
+                    <div class="chart-title">Recruiter Performance</div>
+                    <div class="chart-container">
+                        <canvas id="recruiter-performance-chart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-title">Hiring Success Rate</div>
+                    <div class="chart-container">
+                        <canvas id="hiring-success-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <div class="table-header">
+                    <div class="table-title">Recruiter Details</div>
+                </div>
+                <table id="recruiters-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Total Candidates</th>
+                            <th>Successful Hires</th>
+                            <th>In Progress</th>
+                            <th>Success Rate</th>
+                            <th>Average Time to Hire</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be dynamically generated -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <!-- Closed Positions Section -->
+        <section id="closed-positions" class="section">
+            <h1 class="section-title">Closed Positions</h1>
+            
+            <div class="table-container">
+                <div class="table-header">
+                    <div class="table-title">Closed Positions History</div>
+                </div>
+                <table id="closed-positions-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Department</th>
+                            <th>Location</th>
+                            <th>Openings</th>
+                            <th>Hired</th>
+                            <th>Interviewed</th>
+                            <th>Closed Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be dynamically generated -->
+                    </tbody>
+                </table>
+                <div class="empty-state" id="closed-positions-empty" style="display: none;">
+                    <i class="fas fa-archive"></i>
+                    <div class="empty-state-title">No closed positions found</div>
+                    <div class="empty-state-description">Closed positions will appear here</div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- Candidate Detail Modal -->
+    <div class="modal" id="candidate-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Candidate Details</div>
+                <button class="modal-close" id="candidate-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="modal-candidate-name" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" class="form-control" id="modal-candidate-email" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="tel" class="form-control" id="modal-candidate-phone" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Position Applied For</label>
+                    <input type="text" class="form-control" id="modal-candidate-position" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Assigned Recruiter</label>
+                    <input type="text" class="form-control" id="modal-candidate-recruiter" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Current Stage</label>
+                    <select class="form-control" id="modal-candidate-stage">
+                        <option value="internal-submitted">Internal Submitted</option>
+                        <option value="submitted-to-client">Submitted to Client</option>
+                        <option value="interview-1">Interview 1</option>
+                        <option value="interview-2">Interview 2</option>
+                        <option value="interview-3">Interview 3</option>
+                        <option value="offer">Offer</option>
+                        <option value="hired">Hired</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="hold">Hold</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea class="form-control" id="modal-candidate-notes"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="update-candidate-btn">
+                    <i class="fas fa-save"></i> Update
+                </button>
+                <button class="btn btn-danger" id="delete-candidate-btn">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+                <button class="btn" id="cancel-candidate-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <!-- Position Detail Modal -->
+    <div class="modal" id="position-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Position Details</div>
+                <button class="modal-close" id="position-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Position Title</label>
+                    <div class="form-control" id="modal-position-title" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    <div class="form-control" id="modal-position-department" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Location</label>
+                    <div class="form-control" id="modal-position-location" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Number of Openings</label>
+                    <input type="number" class="form-control" id="modal-position-openings" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Candidates Applied</label>
+                    <div id="modal-position-candidates"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-warning" id="close-position-btn">
+                    <i class="fas fa-lock"></i> Close Position
+                </button>
+                <button class="btn btn-primary" id="update-position-btn">
+                    <i class="fas fa-save"></i> Update
+                </button>
+                <button class="btn btn-danger" id="delete-position-btn">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+                <button class="btn" id="cancel-position-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <!-- Interview Detail Modal -->
+    <div class="modal" id="interview-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Interview Details</div>
+                <button class="modal-close" id="interview-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Candidate</label>
+                    <div class="form-control" id="modal-interview-candidate" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Position</label>
+                    <div class="form-control" id="modal-interview-position" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Recruiter</label>
+                    <select class="form-control" id="modal-interview-recruiter">
+                        <option value="Jason">Jason</option>
+                        <option value="Cadyn">Cadyn</option>
+                        <option value="Sapna">Sapna</option>
+                        <option value="Manju">Manju</option>
+                        <option value="Anju">Anju</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Interview Type</label>
+                    <select class="form-control" id="modal-interview-type">
+                        <option value="interview-1">Interview 1</option>
+                        <option value="interview-2">Interview 2</option>
+                        <option value="interview-3">Interview 3</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" class="form-control" id="modal-interview-date">
+                </div>
+                <div class="form-group">
+                    <label>Time</label>
+                    <input type="time" class="form-control" id="modal-interview-time">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea class="form-control" id="modal-interview-notes"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="update-interview-btn">
+                    <i class="fas fa-save"></i> Update
+                </button>
+                <button class="btn btn-danger" id="delete-interview-btn">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+                <button class="btn" id="cancel-interview-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <!-- Closed Position Detail Modal -->
+    <div class="modal" id="closed-position-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Closed Position Details</div>
+                <button class="modal-close" id="closed-position-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Position Title</label>
+                    <div class="form-control" id="modal-closed-position-title" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    <div class="form-control" id="modal-closed-position-department" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Location</label>
+                    <div class="form-control" id="modal-closed-position-location" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Number of Openings</label>
+                    <div class="form-control" id="modal-closed-position-openings" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Closed Date</label>
+                    <div class="form-control" id="modal-closed-position-closed-date" readonly></div>
+                </div>
+                <div class="form-group">
+                    <label>Hired Candidates</label>
+                    <div id="modal-closed-position-hired-candidates"></div>
+                </div>
+                <div class="form-group">
+                    <label>Interviewed Candidates</label>
+                    <div id="modal-closed-position-interviewed-candidates"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="cancel-closed-position-btn">Close</button>
+            </div>
+        </div>
+    </div>
+    <!-- Move Candidate Modal -->
+    <div class="modal" id="move-candidate-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Move Candidate</div>
+                <button class="modal-close" id="move-candidate-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Candidate</label>
+                    <input type="text" class="form-control" id="move-candidate-name" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Current Stage</label>
+                    <input type="text" class="form-control" id="move-candidate-current-stage" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="move-candidate-new-stage">New Stage</label>
+                    <select class="form-control" id="move-candidate-new-stage">
+                        <option value="internal-submitted">Internal Submitted</option>
+                        <option value="submitted-to-client">Submitted to Client</option>
+                        <option value="interview-1">Interview 1</option>
+                        <option value="interview-2">Interview 2</option>
+                        <option value="interview-3">Interview 3</option>
+                        <option value="offer">Offer</option>
+                        <option value="hired">Hired</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="hold">Hold</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="move-candidate-notes">Notes (optional)</label>
+                    <textarea class="form-control" id="move-candidate-notes"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="confirm-move-candidate-btn">
+                    <i class="fas fa-arrow-right"></i> Move Candidate
+                </button>
+                <button class="btn" id="cancel-move-candidate-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+    <script>
+        // Data Models
+        class Candidate {
+            constructor(id, name, email, phone, position, recruiter, stage = 'internal-submitted', notes = '') {
+                this.id = id;
+                this.name = name;
+                this.email = email;
+                this.phone = phone;
+                this.position = position;
+                this.recruiter = recruiter;
+                this.stage = stage;
+                this.notes = notes;
+                this.createdAt = new Date().toISOString();
+                this.updatedAt = new Date().toISOString();
+            }
+        }
+        
+        class Position {
+            constructor(id, title, department, location, openings) {
+                this.id = id;
+                this.title = title;
+                this.department = department;
+                this.location = location;
+                this.openings = openings;
+                this.createdAt = new Date().toISOString();
+            }
+        }
+        
+        class Interview {
+            constructor(id, candidateId, positionId, recruiter, type, date, time, notes = '') {
+                this.id = id;
+                this.candidateId = candidateId;
+                this.positionId = positionId;
+                this.recruiter = recruiter;
+                this.type = type;
+                this.date = date;
+                this.time = time;
+                this.notes = notes;
+                this.createdAt = new Date().toISOString();
+            }
+        }
+        
+        class ClosedPosition {
+            constructor(id, title, department, location, openings, hiredCandidates, interviewedCandidates, closedDate) {
+                this.id = id;
+                this.title = title;
+                this.department = department;
+                this.location = location;
+                this.openings = openings;
+                this.hiredCandidates = hiredCandidates; // Array of candidate objects
+                this.interviewedCandidates = interviewedCandidates; // Array of candidate objects
+                this.closedDate = closedDate; // Date when position was closed
+            }
+        }
+        
+        // App State
+        const AppState = {
+            candidates: [],
+            positions: [],
+            interviews: [],
+            closedPositions: [],
+            activeSection: 'dashboard',
+            currentCandidate: null,
+            currentPosition: null,
+            currentInterview: null,
+            currentClosedPosition: null,
+            calendarDate: new Date(),
+            pipelineChart: null,
+            recruiterChart: null,
+            recruiterPerformanceChart: null,
+            hiringSuccessChart: null,
+            sidebarCollapsed: false
+        };
+        
+        // LocalStorage Management
+        const StorageManager = {
+            save: function() {
+                localStorage.setItem('recruitProData', JSON.stringify({
+                    candidates: AppState.candidates,
+                    positions: AppState.positions,
+                    interviews: AppState.interviews,
+                    closedPositions: AppState.closedPositions
+                }));
+            },
+            
+            load: function() {
+                const data = localStorage.getItem('recruitProData');
+                if (data) {
+                    const parsedData = JSON.parse(data);
+                    AppState.candidates = parsedData.candidates || [];
+                    AppState.positions = parsedData.positions || [];
+                    AppState.interviews = parsedData.interviews || [];
+                    AppState.closedPositions = parsedData.closedPositions || [];
+                } else {
+                    // Initialize with sample data if no data exists
+                    this.initializeSampleData();
+                }
+            },
+            
+            initializeSampleData: function() {
+                // Sample positions
+                AppState.positions = [
+                    new Position(1, 'Frontend Developer', 'Engineering', 'New York', 2),
+                    new Position(2, 'UX Designer', 'Design', 'San Francisco', 1),
+                    new Position(3, 'Product Manager', 'Product', 'Remote', 1),
+                    new Position(4, 'Backend Developer', 'Engineering', 'Boston', 3),
+                    new Position(5, 'Data Analyst', 'Analytics', 'Chicago', 2)
+                ];
+                
+                // Sample candidates
+                AppState.candidates = [
+                    new Candidate(1, 'John Smith', 'john@example.com', '(555) 123-4567', 'Frontend Developer', 'Jason', 'interview-2', 'Strong technical skills, good communication'),
+                    new Candidate(2, 'Jane Doe', 'jane@example.com', '(555) 987-6543', 'UX Designer', 'Cadyn', 'submitted-to-client', 'Impressive portfolio'),
+                    new Candidate(3, 'Robert Johnson', 'robert@example.com', '(555) 456-7890', 'Product Manager', 'Sapna', 'internal-submitted', 'Previous experience at tech companies'),
+                    new Candidate(4, 'Emily Davis', 'emily@example.com', '(555) 234-5678', 'Backend Developer', 'Manju', 'interview-1', 'Expert in database management'),
+                    new Candidate(5, 'Michael Wilson', 'michael@example.com', '(555) 876-5432', 'Data Analyst', 'Anju', 'offer', 'Strong analytical skills'),
+                    new Candidate(6, 'Sarah Brown', 'sarah@example.com', '(555) 345-6789', 'Frontend Developer', 'Jason', 'hired', 'Excellent fit for the team'),
+                    new Candidate(7, 'David Miller', 'david@example.com', '(555) 765-4321', 'UX Designer', 'Cadyn', 'rejected', 'Not enough experience'),
+                    new Candidate(8, 'Lisa Anderson', 'lisa@example.com', '(555) 123-9876', 'Backend Developer', 'Manju', 'interview-3', 'Excellent problem solver'),
+                    new Candidate(9, 'James Wilson', 'james@example.com', '(555) 456-1234', 'Data Analyst', 'Anju', 'hold', 'Pending client feedback')
+                ];
+                
+                // Sample interviews
+                const currentDate = new Date();
+                const currentYear = currentDate.getFullYear();
+                const currentMonth = String(currentDate.getMonth() + 1).padStart(2, '0');
+                
+                AppState.interviews = [
+                    new Interview(1, 1, 1, 'Jason', 'interview-2', `${currentYear}-${currentMonth}-15`, '14:00', 'Technical interview'),
+                    new Interview(2, 2, 2, 'Cadyn', 'interview-1', `${currentYear}-${currentMonth}-16`, '10:30', 'Initial screening'),
+                    new Interview(3, 4, 4, 'Manju', 'interview-1', `${currentYear}-${currentMonth}-17`, '11:00', 'Technical deep dive'),
+                    new Interview(4, 5, 5, 'Anju', 'interview-3', `${currentYear}-${currentMonth}-20`, '15:30', 'Final interview with team lead'),
+                    new Interview(5, 3, 3, 'Sapna', 'interview-1', `${currentYear}-${currentMonth}-21`, '09:00', 'Initial screening'),
+                    new Interview(6, 8, 4, 'Manju', 'interview-3', `${currentYear}-${currentMonth}-22`, '13:00', 'Final technical assessment')
+                ];
+                
+                this.save();
+            },
+            
+            exportData: function() {
+                const data = {
+                    candidates: AppState.candidates,
+                    positions: AppState.positions,
+                    interviews: AppState.interviews,
+                    closedPositions: AppState.closedPositions,
+                    exportDate: new Date().toISOString()
+                };
+                
+                const dataStr = JSON.stringify(data, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                
+                const exportFileDefaultName = `recruitpro-data-${new Date().toISOString().slice(0, 10)}.json`;
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+                
+                UIController.showToast('success', 'Data Exported', 'Your data has been exported successfully.');
+            },
+            
+            exportClosedPositions: function() {
+                const data = {
+                    closedPositions: AppState.closedPositions,
+                    exportDate: new Date().toISOString()
+                };
+                
+                const dataStr = JSON.stringify(data, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                
+                const exportFileDefaultName = `recruitpro-closed-positions-${new Date().toISOString().slice(0, 10)}.json`;
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+                
+                UIController.showToast('success', 'Closed Positions Exported', 'Closed positions data has been exported successfully.');
+            },
+            
+            importData: function(file) {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        
+                        // Validate data structure
+                        if (!data.candidates || !data.positions || !data.interviews) {
+                            throw new Error('Invalid data format');
+                        }
+                        
+                        // Update app state
+                        AppState.candidates = data.candidates;
+                        AppState.positions = data.positions;
+                        AppState.interviews = data.interviews;
+                        AppState.closedPositions = data.closedPositions || [];
+                        
+                        // Save to localStorage
+                        StorageManager.save();
+                        
+                        // Refresh UI
+                        UIController.renderDashboard();
+                        UIController.renderCandidates();
+                        UIController.renderPositions();
+                        UIController.renderInterviews();
+                        UIController.renderCandidatePipeline();
+                        UIController.renderRecruiters();
+                        UIController.renderClosedPositions();
+                        UIController.renderCalendar();
+                        
+                        UIController.showToast('success', 'Data Imported', 'Your data has been imported successfully.');
+                    } catch (error) {
+                        UIController.showToast('error', 'Import Failed', 'The selected file is not a valid RecruitPro data file.');
+                    }
+                };
+                
+                reader.readAsText(file);
+            }
+        };
+        
+        // UI Controller
+        const UIController = {
+            init: function() {
+                this.setupEventListeners();
+                this.updateCurrentDate();
+                this.loadSection('dashboard');
+                this.renderDashboard();
+                this.renderCandidates();
+                this.renderPositions();
+                this.renderInterviews();
+                this.renderCandidatePipeline();
+                this.renderRecruiters();
+                this.renderClosedPositions();
+                this.renderCalendar();
+            },
+            
+            setupEventListeners: function() {
+                // Sidebar toggle
+                document.getElementById('sidebar-toggle').addEventListener('click', () => {
+                    this.toggleSidebar();
+                });
+                
+                // Navigation
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        const section = e.currentTarget.getAttribute('data-section');
+                        this.loadSection(section);
+                        
+                        // Close sidebar on mobile after navigation
+                        if (window.innerWidth <= 768) {
+                            document.getElementById('sidebar').classList.remove('mobile-open');
+                        }
+                    });
+                });
+                
+                // Import/Export
+                document.getElementById('export-btn').addEventListener('click', () => {
+                    StorageManager.exportData();
+                });
+                
+                document.getElementById('export-closed-btn').addEventListener('click', () => {
+                    StorageManager.exportClosedPositions();
+                });
+                
+                document.getElementById('import-btn').addEventListener('click', () => {
+                    document.getElementById('import-file').click();
+                });
+                
+                document.getElementById('import-file').addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        StorageManager.importData(e.target.files[0]);
+                    }
+                });
+                
+                // Forms
+                document.getElementById('candidate-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleCandidateSubmit();
+                });
+                
+                document.getElementById('position-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handlePositionSubmit();
+                });
+                
+                document.getElementById('interview-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleInterviewSubmit();
+                });
+                
+                // Search
+                document.getElementById('dashboard-search').addEventListener('input', (e) => {
+                    this.filterDashboardCandidates(e.target.value);
+                });
+                
+                document.getElementById('candidates-search').addEventListener('input', (e) => {
+                    this.filterCandidates(e.target.value);
+                });
+                
+                document.getElementById('candidates-filter').addEventListener('change', (e) => {
+                    this.filterCandidatesByStage(e.target.value);
+                });
+                
+                document.getElementById('candidates-filter-recruiter').addEventListener('change', (e) => {
+                    this.filterCandidatesByRecruiter(e.target.value);
+                });
+                
+                document.getElementById('positions-search').addEventListener('input', (e) => {
+                    this.filterPositions(e.target.value);
+                });
+                
+                document.getElementById('interviews-search').addEventListener('input', (e) => {
+                    this.filterInterviews(e.target.value);
+                });
+                
+                // Calendar
+                document.getElementById('calendar-prev').addEventListener('click', () => {
+                    AppState.calendarDate.setMonth(AppState.calendarDate.getMonth() - 1);
+                    this.renderCalendar();
+                });
+                
+                document.getElementById('calendar-next').addEventListener('click', () => {
+                    AppState.calendarDate.setMonth(AppState.calendarDate.getMonth() + 1);
+                    this.renderCalendar();
+                });
+                
+                document.getElementById('calendar-today').addEventListener('click', () => {
+                    AppState.calendarDate = new Date();
+                    this.renderCalendar();
+                });
+                
+                // Modals
+                document.getElementById('candidate-modal-close').addEventListener('click', () => {
+                    this.closeModal('candidate-modal');
+                });
+                
+                document.getElementById('position-modal-close').addEventListener('click', () => {
+                    this.closeModal('position-modal');
+                });
+                
+                document.getElementById('interview-modal-close').addEventListener('click', () => {
+                    this.closeModal('interview-modal');
+                });
+                
+                document.getElementById('closed-position-modal-close').addEventListener('click', () => {
+                    this.closeModal('closed-position-modal');
+                });
+                
+                document.getElementById('move-candidate-modal-close').addEventListener('click', () => {
+                    this.closeModal('move-candidate-modal');
+                });
+                
+                document.getElementById('cancel-candidate-btn').addEventListener('click', () => {
+                    this.closeModal('candidate-modal');
+                });
+                
+                document.getElementById('cancel-position-btn').addEventListener('click', () => {
+                    this.closeModal('position-modal');
+                });
+                
+                document.getElementById('cancel-interview-btn').addEventListener('click', () => {
+                    this.closeModal('interview-modal');
+                });
+                
+                document.getElementById('cancel-closed-position-btn').addEventListener('click', () => {
+                    this.closeModal('closed-position-modal');
+                });
+                
+                document.getElementById('cancel-move-candidate-btn').addEventListener('click', () => {
+                    this.closeModal('move-candidate-modal');
+                });
+                
+                document.getElementById('update-candidate-btn').addEventListener('click', () => {
+                    this.updateCandidate();
+                });
+                
+                document.getElementById('delete-candidate-btn').addEventListener('click', () => {
+                    this.deleteCandidate();
+                });
+                
+                document.getElementById('update-position-btn').addEventListener('click', () => {
+                    this.updatePosition();
+                });
+                
+                document.getElementById('delete-position-btn').addEventListener('click', () => {
+                    this.deletePosition();
+                });
+                
+                document.getElementById('close-position-btn').addEventListener('click', () => {
+                    this.closePosition();
+                });
+                
+                document.getElementById('update-interview-btn').addEventListener('click', () => {
+                    this.updateInterview();
+                });
+                
+                document.getElementById('delete-interview-btn').addEventListener('click', () => {
+                    this.deleteInterview();
+                });
+                
+                document.getElementById('confirm-move-candidate-btn').addEventListener('click', () => {
+                    this.confirmMoveCandidate();
+                });
+                
+                document.getElementById('add-first-candidate').addEventListener('click', () => {
+                    this.loadSection('candidates');
+                });
+                
+                // Auto-save notes
+                document.getElementById('modal-candidate-notes').addEventListener('input', (e) => {
+                    if (AppState.currentCandidate) {
+                        AppState.currentCandidate.notes = e.target.value;
+                        AppState.currentCandidate.updatedAt = new Date().toISOString();
+                        StorageManager.save();
+                    }
+                });
+                
+                document.getElementById('modal-interview-notes').addEventListener('input', (e) => {
+                    if (AppState.currentInterview) {
+                        AppState.currentInterview.notes = e.target.value;
+                        StorageManager.save();
+                    }
+                });
+                
+                // Window resize for responsive behavior
+                window.addEventListener('resize', () => {
+                    if (window.innerWidth > 768) {
+                        document.getElementById('sidebar').classList.remove('mobile-open');
+                    }
+                });
+            },
+            
+            toggleSidebar: function() {
+                const sidebar = document.getElementById('sidebar');
+                const mainContent = document.getElementById('main-content');
+                const headerContainer = document.getElementById('header-container');
+                
+                AppState.sidebarCollapsed = !AppState.sidebarCollapsed;
+                
+                if (AppState.sidebarCollapsed) {
+                    sidebar.classList.add('collapsed');
+                    mainContent.classList.add('collapsed');
+                    headerContainer.classList.add('collapsed');
+                } else {
+                    sidebar.classList.remove('collapsed');
+                    mainContent.classList.remove('collapsed');
+                    headerContainer.classList.remove('collapsed');
+                }
+            },
+            
+            updateCurrentDate: function() {
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                const today = new Date();
+                document.getElementById('current-date').textContent = today.toLocaleDateString('en-US', options);
+            },
+            
+            loadSection: function(sectionName) {
+                // Update navigation
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                    if (item.getAttribute('data-section') === sectionName) {
+                        item.classList.add('active');
+                    }
+                });
+                
+                // Update sections
+                document.querySelectorAll('.section').forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                document.getElementById(sectionName).classList.add('active');
+                AppState.activeSection = sectionName;
+                
+                // Update position dropdowns
+                this.updatePositionDropdowns();
+                this.updateCandidateDropdowns();
+                
+                // Render section-specific content
+                if (sectionName === 'candidate-pipeline') {
+                    this.renderCandidatePipeline();
+                } else if (sectionName === 'closed-positions') {
+                    this.renderClosedPositions();
+                }
+            },
+            
+            updatePositionDropdowns: function() {
+                const positionSelects = [
+                    document.getElementById('candidate-position'),
+                    document.getElementById('interview-position')
+                ];
+                
+                positionSelects.forEach(select => {
+                    if (select) {
+                        // Clear existing options except the first one
+                        while (select.children.length > 1) {
+                            select.removeChild(select.lastChild);
+                        }
+                        
+                        // Add positions
+                        AppState.positions.forEach(position => {
+                            const option = document.createElement('option');
+                            option.value = position.id;
+                            option.textContent = position.title;
+                            select.appendChild(option);
+                        });
+                    }
+                });
+            },
+            
+            updateCandidateDropdowns: function() {
+                const candidateSelect = document.getElementById('interview-candidate');
+                
+                if (candidateSelect) {
+                    // Clear existing options except the first one
+                    while (candidateSelect.children.length > 1) {
+                        candidateSelect.removeChild(candidateSelect.lastChild);
+                    }
+                    
+                    // Add candidates
+                    AppState.candidates.forEach(candidate => {
+                        const option = document.createElement('option');
+                        option.value = candidate.id;
+                        option.textContent = candidate.name;
+                        candidateSelect.appendChild(option);
+                    });
+                }
+            },
+            
+            handleCandidateSubmit: function() {
+                const name = document.getElementById('candidate-name').value;
+                const email = document.getElementById('candidate-email').value;
+                const phone = document.getElementById('candidate-phone').value;
+                const positionId = document.getElementById('candidate-position').value;
+                const recruiter = document.getElementById('candidate-recruiter').value;
+                const stage = document.getElementById('candidate-stage').value;
+                const notes = document.getElementById('candidate-notes').value;
+                
+                const position = AppState.positions.find(p => p.id == positionId);
+                const positionTitle = position ? position.title : '';
+                
+                const newCandidate = new Candidate(
+                    Date.now(),
+                    name,
+                    email,
+                    phone,
+                    positionTitle,
+                    recruiter,
+                    stage,
+                    notes
+                );
+                
+                AppState.candidates.push(newCandidate);
+                StorageManager.save();
+                
+                // Reset form
+                document.getElementById('candidate-form').reset();
+                
+                // Update UI
+                this.renderCandidates();
+                this.renderDashboard();
+                this.renderCandidatePipeline();
+                this.renderRecruiters();
+                
+                // Show toast
+                this.showToast('success', 'Candidate Added', `${name} has been added successfully.`);
+            },
+            
+            handlePositionSubmit: function() {
+                const title = document.getElementById('position-title').value;
+                const department = document.getElementById('position-department').value;
+                const location = document.getElementById('position-location').value;
+                const openings = parseInt(document.getElementById('position-openings').value);
+                
+                const newPosition = new Position(
+                    Date.now(),
+                    title,
+                    department,
+                    location,
+                    openings
+                );
+                
+                AppState.positions.push(newPosition);
+                StorageManager.save();
+                
+                // Reset form
+                document.getElementById('position-form').reset();
+                
+                // Update UI
+                this.renderPositions();
+                this.renderDashboard();
+                this.updatePositionDropdowns();
+                
+                // Show toast
+                this.showToast('success', 'Position Added', `${title} has been added successfully.`);
+            },
+            
+            handleInterviewSubmit: function() {
+                const candidateId = document.getElementById('interview-candidate').value;
+                const positionId = document.getElementById('interview-position').value;
+                const recruiter = document.getElementById('interview-recruiter').value;
+                const type = document.getElementById('interview-type').value;
+                const date = document.getElementById('interview-date').value;
+                const time = document.getElementById('interview-time').value;
+                const notes = document.getElementById('interview-notes').value;
+                
+                const newInterview = new Interview(
+                    Date.now(),
+                    candidateId,
+                    positionId,
+                    recruiter,
+                    type,
+                    date,
+                    time,
+                    notes
+                );
+                
+                AppState.interviews.push(newInterview);
+                StorageManager.save();
+                
+                // Reset form
+                document.getElementById('interview-form').reset();
+                
+                // Update UI
+                this.renderInterviews();
+                this.renderDashboard();
+                this.renderCalendar();
+                
+                // Show toast
+                this.showToast('success', 'Interview Scheduled', 'Interview has been scheduled successfully.');
+            },
+            
+            renderDashboard: function() {
+                // Update stats
+                document.getElementById('total-candidates').textContent = AppState.candidates.length;
+                document.getElementById('hired-candidates').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'hired').length;
+                document.getElementById('active-positions').textContent = AppState.positions.length;
+                document.getElementById('scheduled-interviews').textContent = AppState.interviews.length;
+                
+                // Update charts
+                this.renderPipelineChart();
+                this.renderRecruiterChart();
+                
+                // Update recent candidates table
+                this.renderRecentCandidates();
+            },
+            
+            renderPipelineChart: function() {
+                const ctx = document.getElementById('pipeline-chart').getContext('2d');
+                
+                const stages = ['Internal Submitted', 'Submitted to Client', 'Interview 1', 'Interview 2', 'Interview 3', 'Offer', 'Hired', 'Rejected', 'Hold'];
+                const data = [
+                    AppState.candidates.filter(c => c.stage === 'internal-submitted').length,
+                    AppState.candidates.filter(c => c.stage === 'submitted-to-client').length,
+                    AppState.candidates.filter(c => c.stage === 'interview-1').length,
+                    AppState.candidates.filter(c => c.stage === 'interview-2').length,
+                    AppState.candidates.filter(c => c.stage === 'interview-3').length,
+                    AppState.candidates.filter(c => c.stage === 'offer').length,
+                    AppState.candidates.filter(c => c.stage === 'hired').length,
+                    AppState.candidates.filter(c => c.stage === 'rejected').length,
+                    AppState.candidates.filter(c => c.stage === 'hold').length
+                ];
+                
+                // Find max value for better scaling
+                const maxValue = Math.max(...data, 5); // Ensure at least 5 for better visualization
+                
+                if (AppState.pipelineChart) {
+                    AppState.pipelineChart.destroy();
+                }
+                
+                AppState.pipelineChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: stages,
+                        datasets: [{
+                            label: 'Candidates',
+                            data: data,
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.7)',
+                                'rgba(245, 158, 11, 0.7)',
+                                'rgba(139, 92, 246, 0.7)',
+                                'rgba(59, 130, 246, 0.7)',
+                                'rgba(16, 185, 129, 0.7)',
+                                'rgba(16, 185, 129, 0.7)',
+                                'rgba(16, 185, 129, 0.9)',
+                                'rgba(239, 68, 68, 0.7)',
+                                'rgba(148, 163, 184, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(245, 158, 11, 1)',
+                                'rgba(139, 92, 246, 1)',
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(239, 68, 68, 1)',
+                                'rgba(148, 163, 184, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: maxValue,
+                                ticks: {
+                                    precision: 0,
+                                    stepSize: 1,
+                                    color: '#cbd5e1'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#cbd5e1'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            },
+            
+            renderRecruiterChart: function() {
+                const ctx = document.getElementById('recruiter-chart').getContext('2d');
+                
+                const recruiters = ['Jason', 'Cadyn', 'Sapna', 'Manju', 'Anju'];
+                const totalData = recruiters.map(recruiter => 
+                    AppState.candidates.filter(c => c.recruiter === recruiter).length
+                );
+                const hiredData = recruiters.map(recruiter => 
+                    AppState.candidates.filter(c => c.recruiter === recruiter && c.stage === 'hired').length
+                );
+                
+                // Find max value for better scaling
+                const maxValue = Math.max(...totalData, ...hiredData, 5); // Ensure at least 5 for better visualization
+                
+                if (AppState.recruiterChart) {
+                    AppState.recruiterChart.destroy();
+                }
+                
+                AppState.recruiterChart = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: recruiters,
+                        datasets: [
+                            {
+                                label: 'Total Candidates',
+                                data: totalData,
+                                backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                                borderColor: 'rgba(59, 130, 246, 1)',
+                                pointBackgroundColor: 'rgba(59, 130, 246, 1)',
+                                pointBorderColor: '#fff',
+                                pointHoverBackgroundColor: '#fff',
+                                pointHoverBorderColor: 'rgba(59, 130, 246, 1)'
+                            },
+                            {
+                                label: 'Hired Candidates',
+                                data: hiredData,
+                                backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                                borderColor: 'rgba(16, 185, 129, 1)',
+                                pointBackgroundColor: 'rgba(16, 185, 129, 1)',
+                                pointBorderColor: '#fff',
+                                pointHoverBackgroundColor: '#fff',
+                                pointHoverBorderColor: 'rgba(16, 185, 129, 1)'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: maxValue,
+                                ticks: {
+                                    precision: 0,
+                                    stepSize: 1,
+                                    color: '#cbd5e1',
+                                    backdropColor: 'transparent'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                },
+                                pointLabels: {
+                                    color: '#cbd5e1'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: '#cbd5e1'
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+            
+            renderRecentCandidates: function() {
+                const tbody = document.querySelector('#recent-candidates-table tbody');
+                tbody.innerHTML = '';
+                
+                // Sort candidates by updatedAt date (newest first)
+                const sortedCandidates = [...AppState.candidates].sort((a, b) => 
+                    new Date(b.updatedAt) - new Date(a.updatedAt)
+                ).slice(0, 5); // Get only the 5 most recent
+                
+                if (sortedCandidates.length === 0) {
+                    document.getElementById('recent-candidates-empty').style.display = 'block';
+                    document.getElementById('recent-candidates-table').style.display = 'none';
+                    return;
+                }
+                
+                document.getElementById('recent-candidates-empty').style.display = 'none';
+                document.getElementById('recent-candidates-table').style.display = 'table';
+                
+                sortedCandidates.forEach(candidate => {
+                    const row = document.createElement('tr');
+                    
+                    const formattedDate = new Date(candidate.updatedAt).toLocaleDateString();
+                    
+                    row.innerHTML = `
+                        <td>${candidate.name}</td>
+                        <td>${candidate.position}</td>
+                        <td>${candidate.recruiter}</td>
+                        <td><span class="status-badge status-${candidate.stage}">${this.formatStage(candidate.stage)}</span></td>
+                        <td>${formattedDate}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-primary" onclick="UIController.viewCandidate(${candidate.id})">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+            },
+            
+            filterDashboardCandidates: function(searchTerm) {
+                const tbody = document.querySelector('#recent-candidates-table tbody');
+                const rows = tbody.querySelectorAll('tr');
+                
+                if (searchTerm === '') {
+                    rows.forEach(row => {
+                        row.style.display = '';
+                    });
+                    return;
+                }
+                
+                const term = searchTerm.toLowerCase();
+                
+                rows.forEach(row => {
+                    const name = row.cells[0].textContent.toLowerCase();
+                    const position = row.cells[1].textContent.toLowerCase();
+                    const recruiter = row.cells[2].textContent.toLowerCase();
+                    
+                    if (name.includes(term) || position.includes(term) || recruiter.includes(term)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            },
+            
+            renderCandidates: function() {
+                // Update candidates table
+                const tbody = document.querySelector('#candidates-table tbody');
+                tbody.innerHTML = '';
+                
+                if (AppState.candidates.length === 0) {
+                    document.getElementById('candidates-empty').style.display = 'block';
+                    document.getElementById('candidates-table').style.display = 'none';
+                } else {
+                    document.getElementById('candidates-empty').style.display = 'none';
+                    document.getElementById('candidates-table').style.display = 'table';
+                    
+                    AppState.candidates.forEach(candidate => {
+                        const row = document.createElement('tr');
+                        
+                        const formattedDate = new Date(candidate.updatedAt).toLocaleDateString();
+                        
+                        row.innerHTML = `
+                            <td>${candidate.name}</td>
+                            <td>${candidate.email}</td>
+                            <td>${candidate.phone}</td>
+                            <td>${candidate.position}</td>
+                            <td>${candidate.recruiter}</td>
+                            <td><span class="status-badge status-${candidate.stage}">${this.formatStage(candidate.stage)}</span></td>
+                            <td>${formattedDate}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary" onclick="UIController.viewCandidate(${candidate.id})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="UIController.deleteCandidateById(${candidate.id})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                        
+                        tbody.appendChild(row);
+                    });
+                }
+                
+                // Update kanban board
+                this.updateKanbanBoard();
+            },
+            
+            updateKanbanBoard: function() {
+                const stages = ['internal-submitted', 'submitted-to-client', 'interview-1', 'interview-2', 'interview-3', 'offer', 'hired', 'rejected', 'hold'];
+                
+                stages.forEach(stage => {
+                    const listElement = document.getElementById(`${stage}-list`);
+                    const countElement = document.getElementById(`${stage}-count`);
+                    
+                    listElement.innerHTML = '';
+                    
+                    const stageCandidates = AppState.candidates.filter(c => c.stage === stage);
+                    countElement.textContent = stageCandidates.length;
+                    
+                    stageCandidates.forEach(candidate => {
+                        const card = document.createElement('div');
+                        card.className = 'kanban-card';
+                        card.onclick = () => this.viewCandidate(candidate.id);
+                        
+                        card.innerHTML = `
+                            <div class="candidate-name">${candidate.name}</div>
+                            <div class="candidate-position">${candidate.position}</div>
+                            <div class="candidate-recruiter">
+                                <i class="fas fa-user"></i> ${candidate.recruiter}
+                            </div>
+                        `;
+                        
+                        listElement.appendChild(card);
+                    });
+                });
+            },
+            
+            filterCandidates: function(searchTerm) {
+                const tbody = document.querySelector('#candidates-table tbody');
+                const rows = tbody.querySelectorAll('tr');
+                
+                if (searchTerm === '') {
+                    rows.forEach(row => {
+                        row.style.display = '';
+                    });
+                    return;
+                }
+                
+                const term = searchTerm.toLowerCase();
+                
+                rows.forEach(row => {
+                    const name = row.cells[0].textContent.toLowerCase();
+                    const email = row.cells[1].textContent.toLowerCase();
+                    const position = row.cells[3].textContent.toLowerCase();
+                    
+                    if (name.includes(term) || email.includes(term) || position.includes(term)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            },
+            
+            filterCandidatesByStage: function(stage) {
+                const tbody = document.querySelector('#candidates-table tbody');
+                const rows = tbody.querySelectorAll('tr');
+                
+                if (stage === '') {
+                    rows.forEach(row => {
+                        row.style.display = '';
+                    });
+                    return;
+                }
+                
+                rows.forEach(row => {
+                    const statusBadge = row.querySelector('.status-badge');
+                    if (statusBadge && statusBadge.classList.contains(`status-${stage}`)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            },
+            
+            filterCandidatesByRecruiter: function(recruiter) {
+                const tbody = document.querySelector('#candidates-table tbody');
+                const rows = tbody.querySelectorAll('tr');
+                
+                if (recruiter === '') {
+                    rows.forEach(row => {
+                        row.style.display = '';
+                    });
+                    return;
+                }
+                
+                rows.forEach(row => {
+                    const recruiterCell = row.cells[4];
+                    if (recruiterCell && recruiterCell.textContent === recruiter) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            },
+            
+            renderPositions: function() {
+                const tbody = document.querySelector('#positions-table tbody');
+                tbody.innerHTML = '';
+                
+                if (AppState.positions.length === 0) {
+                    document.getElementById('positions-empty').style.display = 'block';
+                    document.getElementById('positions-table').style.display = 'none';
+                } else {
+                    document.getElementById('positions-empty').style.display = 'none';
+                    document.getElementById('positions-table').style.display = 'table';
+                    
+                    AppState.positions.forEach(position => {
+                        const row = document.createElement('tr');
+                        
+                        const candidatesCount = AppState.candidates.filter(c => c.position === position.title).length;
+                        
+                        row.innerHTML = `
+                            <td>${position.title}</td>
+                            <td>${position.department}</td>
+                            <td>${position.location}</td>
+                            <td>${position.openings}</td>
+                            <td>${candidatesCount}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary" onclick="UIController.viewPosition(${position.id})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="UIController.deletePositionById(${position.id})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                        
+                        tbody.appendChild(row);
+                    });
+                }
+            },
+            
+            filterPositions: function(searchTerm) {
+                const tbody = document.querySelector('#positions-table tbody');
+                const rows = tbody.querySelectorAll('tr');
+                
+                if (searchTerm === '') {
+                    rows.forEach(row => {
+                        row.style.display = '';
+                    });
+                    return;
+                }
+                
+                const term = searchTerm.toLowerCase();
+                
+                rows.forEach(row => {
+                    const title = row.cells[0].textContent.toLowerCase();
+                    const department = row.cells[1].textContent.toLowerCase();
+                    const location = row.cells[2].textContent.toLowerCase();
+                    
+                    if (title.includes(term) || department.includes(term) || location.includes(term)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            },
+            
+            renderInterviews: function() {
+                const tbody = document.querySelector('#interviews-table tbody');
+                tbody.innerHTML = '';
+                
+                // Sort interviews by date and time (upcoming first)
+                const sortedInterviews = [...AppState.interviews].sort((a, b) => {
+                    const dateA = new Date(`${a.date}T${a.time}`);
+                    const dateB = new Date(`${b.date}T${b.time}`);
+                    return dateA - dateB;
+                });
+                
+                if (sortedInterviews.length === 0) {
+                    document.getElementById('interviews-empty').style.display = 'block';
+                    document.getElementById('interviews-table').style.display = 'none';
+                } else {
+                    document.getElementById('interviews-empty').style.display = 'none';
+                    document.getElementById('interviews-table').style.display = 'table';
+                    
+                    sortedInterviews.forEach(interview => {
+                        const candidate = AppState.candidates.find(c => c.id == interview.candidateId);
+                        const position = AppState.positions.find(p => p.id == interview.positionId);
+                        
+                        const row = document.createElement('tr');
+                        
+                        const formattedDate = new Date(interview.date).toLocaleDateString();
+                        
+                        row.innerHTML = `
+                            <td>${candidate ? candidate.name : 'Unknown'}</td>
+                            <td>${position ? position.title : 'Unknown'}</td>
+                            <td>${interview.recruiter}</td>
+                            <td><span class="status-badge status-${interview.type}">${this.formatInterviewType(interview.type)}</span></td>
+                            <td>${formattedDate}</td>
+                            <td>${interview.time}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary" onclick="UIController.viewInterview(${interview.id})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="UIController.deleteInterviewById(${interview.id})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                        
+                        tbody.appendChild(row);
+                    });
+                }
+            },
+            
+            filterInterviews: function(searchTerm) {
+                const tbody = document.querySelector('#interviews-table tbody');
+                const rows = tbody.querySelectorAll('tr');
+                
+                if (searchTerm === '') {
+                    rows.forEach(row => {
+                        row.style.display = '';
+                    });
+                    return;
+                }
+                
+                const term = searchTerm.toLowerCase();
+                
+                rows.forEach(row => {
+                    const candidate = row.cells[0].textContent.toLowerCase();
+                    const position = row.cells[1].textContent.toLowerCase();
+                    const recruiter = row.cells[2].textContent.toLowerCase();
+                    
+                    if (candidate.includes(term) || position.includes(term) || recruiter.includes(term)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            },
+            
+            renderCandidatePipeline: function() {
+                // Update pipeline stats
+                document.getElementById('pipeline-total-candidates').textContent = AppState.candidates.length;
+                document.getElementById('pipeline-internal-submitted').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'internal-submitted').length;
+                document.getElementById('pipeline-submitted-to-client').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'submitted-to-client').length;
+                document.getElementById('pipeline-interview-1').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'interview-1').length;
+                document.getElementById('pipeline-interview-2').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'interview-2').length;
+                document.getElementById('pipeline-interview-3').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'interview-3').length;
+                document.getElementById('pipeline-offer').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'offer').length;
+                document.getElementById('pipeline-hired').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'hired').length;
+                document.getElementById('pipeline-rejected').textContent = 
+                    AppState.candidates.filter(c => c.stage === 'rejected').length;
+                
+                // Update pipeline columns
+                const stages = ['internal-submitted', 'submitted-to-client', 'interview-1', 'interview-2', 'interview-3', 'offer', 'hired', 'rejected', 'hold'];
+                
+                stages.forEach(stage => {
+                    const columnElement = document.getElementById(`pipeline-col-${stage}`);
+                    const candidatesContainer = document.getElementById(`pipeline-${stage}-candidates`);
+                    
+                    candidatesContainer.innerHTML = '';
+                    
+                    const stageCandidates = AppState.candidates.filter(c => c.stage === stage);
+                    columnElement.textContent = stageCandidates.length;
+                    
+                    if (stageCandidates.length === 0) {
+                        candidatesContainer.innerHTML = '<div class="empty-state"><p>No candidates in this stage</p></div>';
+                    } else {
+                        stageCandidates.forEach(candidate => {
+                            const card = document.createElement('div');
+                            card.className = 'pipeline-candidate-card';
+                            
+                            const formattedDate = new Date(candidate.updatedAt).toLocaleDateString();
+                            
+                            // Get next and previous stages
+                            const stageOrder = ['internal-submitted', 'submitted-to-client', 'interview-1', 'interview-2', 'interview-3', 'offer', 'hired', 'rejected', 'hold'];
+                            const currentIndex = stageOrder.indexOf(stage);
+                            const previousStage = currentIndex > 0 ? stageOrder[currentIndex - 1] : null;
+                            const nextStage = currentIndex < stageOrder.length - 1 ? stageOrder[currentIndex + 1] : null;
+                            
+                            card.innerHTML = `
+                                <div class="pipeline-candidate-header">
+                                    <div class="pipeline-candidate-info">
+                                        <div class="pipeline-candidate-name">${candidate.name}</div>
+                                        <div class="pipeline-candidate-position">${candidate.position}</div>
+                                        <div class="pipeline-candidate-meta">
+                                            <div class="pipeline-candidate-recruiter">
+                                                <i class="fas fa-user"></i> ${candidate.recruiter}
+                                            </div>
+                                            <div class="pipeline-candidate-date">
+                                                <i class="fas fa-calendar"></i> ${formattedDate}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                ${candidate.notes ? `<div class="pipeline-candidate-notes">${candidate.notes}</div>` : ''}
+                                <div class="pipeline-candidate-actions">
+                                    <button class="btn btn-sm btn-primary" onclick="UIController.viewCandidate(${candidate.id})">
+                                        <i class="fas fa-eye"></i> View
+                                    </button>
+                                    <button class="btn btn-sm btn-warning" onclick="UIController.moveCandidate(${candidate.id}, '${stage}')">
+                                        <i class="fas fa-arrows-alt"></i> Move
+                                    </button>
+                                    ${previousStage ? `<button class="btn btn-sm btn-info" onclick="UIController.moveCandidateToStage(${candidate.id}, '${previousStage}')">
+                                        <i class="fas fa-arrow-left"></i> Previous
+                                    </button>` : ''}
+                                    ${nextStage ? `<button class="btn btn-sm btn-success" onclick="UIController.moveCandidateToStage(${candidate.id}, '${nextStage}')">
+                                        <i class="fas fa-arrow-right"></i> Next
+                                    </button>` : ''}
+                                </div>
+                            `;
+                            
+                            candidatesContainer.appendChild(card);
+                        });
+                    }
+                });
+            },
+            
+            renderCalendar: function() {
+                const calendarGrid = document.getElementById('calendar-grid');
+                calendarGrid.innerHTML = '';
+                
+                const year = AppState.calendarDate.getFullYear();
+                const month = AppState.calendarDate.getMonth();
+                
+                // Update calendar title
+                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                                   'July', 'August', 'September', 'October', 'November', 'December'];
+                document.getElementById('calendar-title').textContent = `${monthNames[month]} ${year}`;
+                
+                // Add day headers
+                const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                dayHeaders.forEach(day => {
+                    const dayHeader = document.createElement('div');
+                    dayHeader.className = 'calendar-day-header';
+                    dayHeader.textContent = day;
+                    calendarGrid.appendChild(dayHeader);
+                });
+                
+                // Get first day of month and number of days
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                
+                // Add empty cells for days before the first day of the month
+                for (let i = 0; i < firstDay; i++) {
+                    const emptyDay = document.createElement('div');
+                    emptyDay.className = 'calendar-day other-month';
+                    calendarGrid.appendChild(emptyDay);
+                }
+                
+                // Add cells for each day of the month
+                const today = new Date();
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dayElement = document.createElement('div');
+                    dayElement.className = 'calendar-day';
+                    
+                    // Check if this day is today
+                    if (year === today.getFullYear() && month === today.getMonth() && day === today.getDate()) {
+                        dayElement.classList.add('today');
+                    }
+                    
+                    const dayNumber = document.createElement('div');
+                    dayNumber.className = 'calendar-day-number';
+                    dayNumber.textContent = day;
+                    dayElement.appendChild(dayNumber);
+                    
+                    // Format date for comparison
+                    const formattedDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    
+                    // Add interviews for this day
+                    const dayInterviews = AppState.interviews.filter(interview => interview.date === formattedDate);
+                    
+                    // Limit to 3 interviews to avoid overcrowding
+                    const displayInterviews = dayInterviews.slice(0, 3);
+                    
+                    displayInterviews.forEach(interview => {
+                        const candidate = AppState.candidates.find(c => c.id == interview.candidateId);
+                        const eventElement = document.createElement('div');
+                        eventElement.className = `calendar-event ${interview.type}`;
+                        eventElement.textContent = `${interview.time} ${candidate ? candidate.name : 'Unknown'}`;
+                        eventElement.onclick = () => this.viewInterview(interview.id);
+                        dayElement.appendChild(eventElement);
+                    });
+                    
+                    // Add "more" indicator if there are more than 3 interviews
+                    if (dayInterviews.length > 3) {
+                        const moreElement = document.createElement('div');
+                        moreElement.className = 'calendar-event';
+                        moreElement.textContent = `+${dayInterviews.length - 3} more`;
+                        moreElement.style.textAlign = 'center';
+                        moreElement.style.cursor = 'pointer';
+                        moreElement.onclick = () => {
+                            this.loadSection('interviews');
+                            document.getElementById('interviews-search').value = formattedDate;
+                            this.filterInterviews(formattedDate);
+                        };
+                        dayElement.appendChild(moreElement);
+                    }
+                    
+                    calendarGrid.appendChild(dayElement);
+                }
+            },
+            
+            renderRecruiters: function() {
+                const recruiters = ['Jason', 'Cadyn', 'Sapna', 'Manju', 'Anju'];
+                
+                // Update stats
+                recruiters.forEach(recruiter => {
+                    const total = AppState.candidates.filter(c => c.recruiter === recruiter).length;
+                    document.getElementById(`${recruiter.toLowerCase()}-total`).textContent = total;
+                });
+                
+                // Update charts
+                this.renderRecruiterPerformanceChart();
+                this.renderHiringSuccessChart();
+                
+                // Update recruiters table
+                const tbody = document.querySelector('#recruiters-table tbody');
+                tbody.innerHTML = '';
+                
+                recruiters.forEach(recruiter => {
+                    const row = document.createElement('tr');
+                    
+                    const totalCandidates = AppState.candidates.filter(c => c.recruiter === recruiter);
+                    const hiredCandidates = totalCandidates.filter(c => c.stage === 'hired');
+                    const inProgressCandidates = totalCandidates.filter(c => 
+                        ['internal-submitted', 'submitted-to-client', 'interview-1', 'interview-2', 'interview-3', 'offer'].includes(c.stage)
+                    );
+                    
+                    const successRate = totalCandidates.length > 0 
+                        ? Math.round((hiredCandidates.length / totalCandidates.length) * 100) 
+                        : 0;
+                    
+                    // Calculate average time to hire (in days)
+                    let totalTimeToHire = 0;
+                    let hiredCount = 0;
+                    
+                    hiredCandidates.forEach(candidate => {
+                        const createdDate = new Date(candidate.createdAt);
+                        const updatedDate = new Date(candidate.updatedAt);
+                        const timeDiff = Math.abs(updatedDate - createdDate);
+                        const daysDiff = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+                        totalTimeToHire += daysDiff;
+                        hiredCount++;
+                    });
+                    
+                    const avgTimeToHire = hiredCount > 0 
+                        ? Math.round(totalTimeToHire / hiredCount) 
+                        : 0;
+                    
+                    row.innerHTML = `
+                        <td>${recruiter}</td>
+                        <td>${totalCandidates.length}</td>
+                        <td>${hiredCandidates.length}</td>
+                        <td>${inProgressCandidates.length}</td>
+                        <td>${successRate}%</td>
+                        <td>${avgTimeToHire} days</td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+            },
+            
+            renderRecruiterPerformanceChart: function() {
+                const ctx = document.getElementById('recruiter-performance-chart').getContext('2d');
+                
+                const recruiters = ['Jason', 'Cadyn', 'Sapna', 'Manju', 'Anju'];
+                const totalData = recruiters.map(recruiter => 
+                    AppState.candidates.filter(c => c.recruiter === recruiter).length
+                );
+                const hiredData = recruiters.map(recruiter => 
+                    AppState.candidates.filter(c => c.recruiter === recruiter && c.stage === 'hired').length
+                );
+                const inProgressData = recruiters.map(recruiter => 
+                    AppState.candidates.filter(c => c.recruiter === recruiter && 
+                        ['internal-submitted', 'submitted-to-client', 'interview-1', 'interview-2', 'interview-3', 'offer'].includes(c.stage)).length
+                );
+                
+                // Find max value for better scaling
+                const maxValue = Math.max(...totalData, ...hiredData, ...inProgressData, 5); // Ensure at least 5 for better visualization
+                
+                if (AppState.recruiterPerformanceChart) {
+                    AppState.recruiterPerformanceChart.destroy();
+                }
+                
+                AppState.recruiterPerformanceChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: recruiters,
+                        datasets: [
+                            {
+                                label: 'Total Candidates',
+                                data: totalData,
+                                backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                                borderColor: 'rgba(59, 130, 246, 1)',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'Hired Candidates',
+                                data: hiredData,
+                                backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                                borderColor: 'rgba(16, 185, 129, 1)',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'In Progress',
+                                data: inProgressData,
+                                backgroundColor: 'rgba(245, 158, 11, 0.7)',
+                                borderColor: 'rgba(245, 158, 11, 1)',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: maxValue,
+                                ticks: {
+                                    precision: 0,
+                                    stepSize: 1,
+                                    color: '#cbd5e1'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#cbd5e1'
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: '#cbd5e1'
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+            
+            renderHiringSuccessChart: function() {
+                const ctx = document.getElementById('hiring-success-chart').getContext('2d');
+                
+                const recruiters = ['Jason', 'Cadyn', 'Sapna', 'Manju', 'Anju'];
+                const successRates = recruiters.map(recruiter => {
+                    const total = AppState.candidates.filter(c => c.recruiter === recruiter).length;
+                    const hired = AppState.candidates.filter(c => c.recruiter === recruiter && c.stage === 'hired').length;
+                    return total > 0 ? Math.round((hired / total) * 100) : 0;
+                });
+                
+                if (AppState.hiringSuccessChart) {
+                    AppState.hiringSuccessChart.destroy();
+                }
+                
+                AppState.hiringSuccessChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: recruiters,
+                        datasets: [{
+                            data: successRates,
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.7)',
+                                'rgba(245, 158, 11, 0.7)',
+                                'rgba(139, 92, 246, 0.7)',
+                                'rgba(16, 185, 129, 0.7)',
+                                'rgba(239, 68, 68, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(245, 158, 11, 1)',
+                                'rgba(139, 92, 246, 1)',
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(239, 68, 68, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: {
+                                    color: '#cbd5e1'
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.label}: ${context.raw}%`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+            
+            renderClosedPositions: function() {
+                const tbody = document.querySelector('#closed-positions-table tbody');
+                tbody.innerHTML = '';
+                
+                if (AppState.closedPositions.length === 0) {
+                    document.getElementById('closed-positions-empty').style.display = 'block';
+                    document.getElementById('closed-positions-table').style.display = 'none';
+                } else {
+                    document.getElementById('closed-positions-empty').style.display = 'none';
+                    document.getElementById('closed-positions-table').style.display = 'table';
+                    
+                    AppState.closedPositions.forEach(closedPosition => {
+                        const row = document.createElement('tr');
+                        
+                        const formattedClosedDate = new Date(closedPosition.closedDate).toLocaleDateString();
+                        
+                        row.innerHTML = `
+                            <td>${closedPosition.title}</td>
+                            <td>${closedPosition.department}</td>
+                            <td>${closedPosition.location}</td>
+                            <td>${closedPosition.openings}</td>
+                            <td>${closedPosition.hiredCandidates.length}</td>
+                            <td>${closedPosition.interviewedCandidates.length}</td>
+                            <td>${formattedClosedDate}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary" onclick="UIController.viewClosedPosition(${closedPosition.id})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                        
+                        tbody.appendChild(row);
+                    });
+                }
+            },
+            
+            viewCandidate: function(id) {
+                const candidate = AppState.candidates.find(c => c.id === id);
+                if (!candidate) return;
+                
+                AppState.currentCandidate = candidate;
+                
+                document.getElementById('modal-candidate-name').value = candidate.name;
+                document.getElementById('modal-candidate-email').value = candidate.email;
+                document.getElementById('modal-candidate-phone').value = candidate.phone;
+                document.getElementById('modal-candidate-position').value = candidate.position;
+                document.getElementById('modal-candidate-recruiter').value = candidate.recruiter;
+                document.getElementById('modal-candidate-stage').value = candidate.stage;
+                document.getElementById('modal-candidate-notes').value = candidate.notes;
+                
+                this.openModal('candidate-modal');
+            },
+            
+            updateCandidate: function() {
+                if (!AppState.currentCandidate) return;
+                
+                const stage = document.getElementById('modal-candidate-stage').value;
+                const notes = document.getElementById('modal-candidate-notes').value;
+                
+                AppState.currentCandidate.stage = stage;
+                AppState.currentCandidate.notes = notes;
+                AppState.currentCandidate.updatedAt = new Date().toISOString();
+                
+                StorageManager.save();
+                
+                this.renderCandidates();
+                this.renderDashboard();
+                this.renderCandidatePipeline();
+                this.renderRecruiters();
+                
+                this.closeModal('candidate-modal');
+                this.showToast('success', 'Candidate Updated', `${AppState.currentCandidate.name} has been updated successfully.`);
+            },
+            
+            deleteCandidate: function() {
+                if (!AppState.currentCandidate) return;
+                
+                const candidateName = AppState.currentCandidate.name;
+                
+                // Remove candidate
+                AppState.candidates = AppState.candidates.filter(c => c.id !== AppState.currentCandidate.id);
+                
+                // Remove related interviews
+                AppState.interviews = AppState.interviews.filter(i => i.candidateId !== AppState.currentCandidate.id);
+                
+                StorageManager.save();
+                
+                this.renderCandidates();
+                this.renderDashboard();
+                this.renderInterviews();
+                this.renderCandidatePipeline();
+                this.renderRecruiters();
+                
+                this.closeModal('candidate-modal');
+                this.showToast('success', 'Candidate Deleted', `${candidateName} has been deleted successfully.`);
+            },
+            
+            deleteCandidateById: function(id) {
+                const candidate = AppState.candidates.find(c => c.id === id);
+                if (!candidate) return;
+                
+                const candidateName = candidate.name;
+                
+                // Remove candidate
+                AppState.candidates = AppState.candidates.filter(c => c.id !== id);
+                
+                // Remove related interviews
+                AppState.interviews = AppState.interviews.filter(i => i.candidateId !== id);
+                
+                StorageManager.save();
+                
+                this.renderCandidates();
+                this.renderDashboard();
+                this.renderInterviews();
+                this.renderCandidatePipeline();
+                this.renderRecruiters();
+                
+                this.showToast('success', 'Candidate Deleted', `${candidateName} has been deleted successfully.`);
+            },
+            
+            moveCandidate: function(id, currentStage) {
+                const candidate = AppState.candidates.find(c => c.id === id);
+                if (!candidate) return;
+                
+                AppState.currentCandidate = candidate;
+                
+                document.getElementById('move-candidate-name').value = candidate.name;
+                document.getElementById('move-candidate-current-stage').value = this.formatStage(currentStage);
+                document.getElementById('move-candidate-new-stage').value = currentStage;
+                document.getElementById('move-candidate-notes').value = '';
+                
+                this.openModal('move-candidate-modal');
+            },
+            
+            moveCandidateToStage: function(id, newStage) {
+                const candidate = AppState.candidates.find(c => c.id === id);
+                if (!candidate) return;
+                
+                const oldStage = candidate.stage;
+                candidate.stage = newStage;
+                candidate.updatedAt = new Date().toISOString();
+                
+                StorageManager.save();
+                
+                this.renderCandidates();
+                this.renderDashboard();
+                this.renderCandidatePipeline();
+                this.renderRecruiters();
+                
+                this.showToast('success', 'Candidate Moved', `${candidate.name} moved from ${this.formatStage(oldStage)} to ${this.formatStage(newStage)}.`);
+            },
+            
+            confirmMoveCandidate: function() {
+                if (!AppState.currentCandidate) return;
+                
+                const newStage = document.getElementById('move-candidate-new-stage').value;
+                const notes = document.getElementById('move-candidate-notes').value;
+                
+                const oldStage = AppState.currentCandidate.stage;
+                AppState.currentCandidate.stage = newStage;
+                AppState.currentCandidate.updatedAt = new Date().toISOString();
+                
+                if (notes) {
+                    if (AppState.currentCandidate.notes) {
+                        AppState.currentCandidate.notes += `\n\n[${new Date().toLocaleDateString()}] ${notes}`;
+                    } else {
+                        AppState.currentCandidate.notes = `[${new Date().toLocaleDateString()}] ${notes}`;
+                    }
+                }
+                
+                StorageManager.save();
+                
+                this.renderCandidates();
+                this.renderDashboard();
+                this.renderCandidatePipeline();
+                this.renderRecruiters();
+                
+                this.closeModal('move-candidate-modal');
+                this.showToast('success', 'Candidate Moved', `${AppState.currentCandidate.name} moved from ${this.formatStage(oldStage)} to ${this.formatStage(newStage)}.`);
+            },
+            
+            viewPosition: function(id) {
+                const position = AppState.positions.find(p => p.id === id);
+                if (!position) return;
+                
+                AppState.currentPosition = position;
+                
+                document.getElementById('modal-position-title').value = position.title;
+                document.getElementById('modal-position-department').value = position.department;
+                document.getElementById('modal-position-location').value = position.location;
+                document.getElementById('modal-position-openings').value = position.openings;
+                
+                // Get candidates for this position
+                const positionCandidates = AppState.candidates.filter(c => c.position === position.title);
+                const candidatesContainer = document.getElementById('modal-position-candidates');
+                candidatesContainer.innerHTML = '';
+                
+                if (positionCandidates.length === 0) {
+                    candidatesContainer.innerHTML = '<p>No candidates have applied for this position yet.</p>';
+                } else {
+                    const candidatesList = document.createElement('ul');
+                    candidatesList.style.paddingLeft = '20px';
+                    
+                    positionCandidates.forEach(candidate => {
+                        const listItem = document.createElement('li');
+                        listItem.style.marginBottom = '5px';
+                        
+                        const statusClass = `status-${candidate.stage}`;
+                        const statusText = this.formatStage(candidate.stage);
+                        
+                        listItem.innerHTML = `${candidate.name} <span class="status-badge ${statusClass}">${statusText}</span>`;
+                        candidatesList.appendChild(listItem);
+                    });
+                    
+                    candidatesContainer.appendChild(candidatesList);
+                }
+                
+                this.openModal('position-modal');
+            },
+            
+            updatePosition: function() {
+                if (!AppState.currentPosition) return;
+                
+                const openings = parseInt(document.getElementById('modal-position-openings').value);
+                
+                AppState.currentPosition.openings = openings;
+                
+                StorageManager.save();
+                
+                this.renderPositions();
+                this.renderDashboard();
+                
+                this.closeModal('position-modal');
+                this.showToast('success', 'Position Updated', `${AppState.currentPosition.title} has been updated successfully.`);
+            },
+            
+            deletePosition: function() {
+                if (!AppState.currentPosition) return;
+                
+                const positionTitle = AppState.currentPosition.title;
+                
+                // Remove position
+                AppState.positions = AppState.positions.filter(p => p.id !== AppState.currentPosition.id);
+                
+                // Remove related interviews
+                AppState.interviews = AppState.interviews.filter(i => i.positionId !== AppState.currentPosition.id);
+                
+                // Update candidates that had this position
+                AppState.candidates.forEach(candidate => {
+                    if (candidate.position === positionTitle) {
+                        candidate.position = 'Position Closed';
+                    }
+                });
+                
+                StorageManager.save();
+                
+                this.renderPositions();
+                this.renderDashboard();
+                this.renderInterviews();
+                this.renderCandidates();
+                this.renderCandidatePipeline();
+                
+                this.closeModal('position-modal');
+                this.showToast('success', 'Position Deleted', `${positionTitle} has been deleted successfully.`);
+            },
+            
+            closePosition: function() {
+                if (!AppState.currentPosition) return;
+                
+                const position = AppState.currentPosition;
+                
+                // Get candidates for this position
+                const positionCandidates = AppState.candidates.filter(c => c.position === position.title);
+                
+                // Separate candidates into hired and interviewed (but not hired)
+                const hiredCandidates = positionCandidates.filter(c => c.stage === 'hired');
+                const interviewedCandidates = positionCandidates.filter(c => 
+                    ['interview-1', 'interview-2', 'interview-3', 'offer'].includes(c.stage) && c.stage !== 'hired'
+                );
+                
+                // Create a closed position record
+                const closedPosition = new ClosedPosition(
+                    position.id,
+                    position.title,
+                    position.department,
+                    position.location,
+                    position.openings,
+                    hiredCandidates,
+                    interviewedCandidates,
+                    new Date().toISOString()
+                );
+                
+                // Add to closed positions
+                AppState.closedPositions.push(closedPosition);
+                
+                // Remove the position from active positions
+                AppState.positions = AppState.positions.filter(p => p.id !== position.id);
+                
+                // Remove candidates associated with this position
+                AppState.candidates = AppState.candidates.filter(c => c.position !== position.title);
+                
+                // Remove interviews associated with this position
+                AppState.interviews = AppState.interviews.filter(i => {
+                    const candidate = AppState.candidates.find(c => c.id == i.candidateId);
+                    return candidate && candidate.position !== position.title;
+                });
+                
+                // Save changes
+                StorageManager.save();
+                
+                // Update UI
+                this.renderPositions();
+                this.renderCandidates();
+                this.renderInterviews();
+                this.renderDashboard();
+                this.renderCandidatePipeline();
+                this.renderRecruiters();
+                this.renderClosedPositions();
+                
+                // Close modal
+                this.closeModal('position-modal');
+                
+                // Show toast
+                this.showToast('success', 'Position Closed', `${position.title} has been closed and candidates removed.`);
+            },
+            
+            deletePositionById: function(id) {
+                const position = AppState.positions.find(p => p.id === id);
+                if (!position) return;
+                
+                const positionTitle = position.title;
+                
+                // Remove position
+                AppState.positions = AppState.positions.filter(p => p.id !== id);
+                
+                // Remove related interviews
+                AppState.interviews = AppState.interviews.filter(i => i.positionId !== id);
+                
+                // Update candidates that had this position
+                AppState.candidates.forEach(candidate => {
+                    if (candidate.position === positionTitle) {
+                        candidate.position = 'Position Closed';
+                    }
+                });
+                
+                StorageManager.save();
+                
+                this.renderPositions();
+                this.renderDashboard();
+                this.renderInterviews();
+                this.renderCandidates();
+                this.renderCandidatePipeline();
+                
+                this.showToast('success', 'Position Deleted', `${positionTitle} has been deleted successfully.`);
+            },
+            
+            viewInterview: function(id) {
+                const interview = AppState.interviews.find(i => i.id === id);
+                if (!interview) return;
+                
+                AppState.currentInterview = interview;
+                
+                const candidate = AppState.candidates.find(c => c.id == interview.candidateId);
+                const position = AppState.positions.find(p => p.id == interview.positionId);
+                
+                document.getElementById('modal-interview-candidate').value = candidate ? candidate.name : 'Unknown';
+                document.getElementById('modal-interview-position').value = position ? position.title : 'Unknown';
+                document.getElementById('modal-interview-recruiter').value = interview.recruiter;
+                document.getElementById('modal-interview-type').value = interview.type;
+                document.getElementById('modal-interview-date').value = interview.date;
+                document.getElementById('modal-interview-time').value = interview.time;
+                document.getElementById('modal-interview-notes').value = interview.notes;
+                
+                this.openModal('interview-modal');
+            },
+            
+            updateInterview: function() {
+                if (!AppState.currentInterview) return;
+                
+                const recruiter = document.getElementById('modal-interview-recruiter').value;
+                const type = document.getElementById('modal-interview-type').value;
+                const date = document.getElementById('modal-interview-date').value;
+                const time = document.getElementById('modal-interview-time').value;
+                const notes = document.getElementById('modal-interview-notes').value;
+                
+                AppState.currentInterview.recruiter = recruiter;
+                AppState.currentInterview.type = type;
+                AppState.currentInterview.date = date;
+                AppState.currentInterview.time = time;
+                AppState.currentInterview.notes = notes;
+                
+                StorageManager.save();
+                
+                this.renderInterviews();
+                this.renderDashboard();
+                this.renderCalendar();
+                
+                this.closeModal('interview-modal');
+                this.showToast('success', 'Interview Updated', 'Interview has been updated successfully.');
+            },
+            
+            deleteInterview: function() {
+                if (!AppState.currentInterview) return;
+                
+                // Remove interview
+                AppState.interviews = AppState.interviews.filter(i => i.id !== AppState.currentInterview.id);
+                
+                StorageManager.save();
+                
+                this.renderInterviews();
+                this.renderDashboard();
+                this.renderCalendar();
+                
+                this.closeModal('interview-modal');
+                this.showToast('success', 'Interview Deleted', 'Interview has been deleted successfully.');
+            },
+            
+            deleteInterviewById: function(id) {
+                // Remove interview
+                AppState.interviews = AppState.interviews.filter(i => i.id !== id);
+                
+                StorageManager.save();
+                
+                this.renderInterviews();
+                this.renderDashboard();
+                this.renderCalendar();
+                
+                this.showToast('success', 'Interview Deleted', 'Interview has been deleted successfully.');
+            },
+            
+            viewClosedPosition: function(id) {
+                const closedPosition = AppState.closedPositions.find(cp => cp.id === id);
+                if (!closedPosition) return;
+                
+                AppState.currentClosedPosition = closedPosition;
+                
+                document.getElementById('modal-closed-position-title').value = closedPosition.title;
+                document.getElementById('modal-closed-position-department').value = closedPosition.department;
+                document.getElementById('modal-closed-position-location').value = closedPosition.location;
+                document.getElementById('modal-closed-position-openings').value = closedPosition.openings;
+                document.getElementById('modal-closed-position-closed-date').value = new Date(closedPosition.closedDate).toLocaleDateString();
+                
+                // Populate hired candidates
+                const hiredContainer = document.getElementById('modal-closed-position-hired-candidates');
+                hiredContainer.innerHTML = '';
+                
+                if (closedPosition.hiredCandidates.length === 0) {
+                    hiredContainer.innerHTML = '<p>No hired candidates for this position.</p>';
+                } else {
+                    const hiredList = document.createElement('ul');
+                    closedPosition.hiredCandidates.forEach(candidate => {
+                        const li = document.createElement('li');
+                        li.textContent = `${candidate.name} (${candidate.email})`;
+                        hiredList.appendChild(li);
+                    });
+                    hiredContainer.appendChild(hiredList);
+                }
+                
+                // Populate interviewed candidates
+                const interviewedContainer = document.getElementById('modal-closed-position-interviewed-candidates');
+                interviewedContainer.innerHTML = '';
+                
+                if (closedPosition.interviewedCandidates.length === 0) {
+                    interviewedContainer.innerHTML = '<p>No interviewed candidates for this position.</p>';
+                } else {
+                    const interviewedList = document.createElement('ul');
+                    closedPosition.interviewedCandidates.forEach(candidate => {
+                        const li = document.createElement('li');
+                        li.textContent = `${candidate.name} (${candidate.email})`;
+                        interviewedList.appendChild(li);
+                    });
+                    interviewedContainer.appendChild(interviewedList);
+                }
+                
+                this.openModal('closed-position-modal');
+            },
+            
+            openModal: function(modalId) {
+                document.getElementById(modalId).classList.add('active');
+            },
+            
+            closeModal: function(modalId) {
+                document.getElementById(modalId).classList.remove('active');
+                AppState.currentCandidate = null;
+                AppState.currentPosition = null;
+                AppState.currentInterview = null;
+                AppState.currentClosedPosition = null;
+            },
+            
+            showToast: function(type, title, description) {
+                const toastContainer = document.getElementById('toast-container');
+                
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                
+                let iconClass = 'fas fa-info-circle';
+                if (type === 'success') iconClass = 'fas fa-check-circle';
+                if (type === 'error') iconClass = 'fas fa-exclamation-circle';
+                if (type === 'warning') iconClass = 'fas fa-exclamation-triangle';
+                
+                toast.innerHTML = `
+                    <div class="toast-icon">
+                        <i class="${iconClass}"></i>
+                    </div>
+                    <div class="toast-message">
+                        <div class="toast-title">${title}</div>
+                        <div class="toast-description">${description}</div>
+                    </div>
+                `;
+                
+                toastContainer.appendChild(toast);
+                
+                // Auto remove after 5 seconds
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(100%)';
+                    toast.style.transition = 'all 0.3s ease';
+                    
+                    setTimeout(() => {
+                        toastContainer.removeChild(toast);
+                    }, 300);
+                }, 5000);
+            },
+            
+            formatStage: function(stage) {
+                switch(stage) {
+                    case 'internal-submitted': return 'Internal Submitted';
+                    case 'submitted-to-client': return 'Submitted to Client';
+                    case 'interview-1': return 'Interview 1';
+                    case 'interview-2': return 'Interview 2';
+                    case 'interview-3': return 'Interview 3';
+                    case 'offer': return 'Offer';
+                    case 'hired': return 'Hired';
+                    case 'rejected': return 'Rejected';
+                    case 'hold': return 'Hold';
+                    default: return stage;
+                }
+            },
+            
+            formatInterviewType: function(type) {
+                switch(type) {
+                    case 'interview-1': return 'Interview 1';
+                    case 'interview-2': return 'Interview 2';
+                    case 'interview-3': return 'Interview 3';
+                    default: return type;
+                }
+            }
+        };
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            StorageManager.load();
+            UIController.init();
+        });
+    </script>
+</body>
+</html>
